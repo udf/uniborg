@@ -45,21 +45,35 @@ async def _(event):
                 return
 
         url = meta["large_file_url"]
+        url_orig = meta["file_url"]
         message_text = f"https://danbooru.donmai.us/posts/{post_id}"
+        touhou = False
+        if pixiv_id := meta.get("pixiv_id"):
+            message_text += f"\nhttps://www.pixiv.net/artworks/{pixiv_id}"
+        elif src := meta.get("source"):
+            message_text += f"\n{src}"
         if source := meta.get("tag_string_copyright"):
             message_text += f"\nSource: {fix_tag_string(source)}"
+            touhou = "touhou" in source
         if chars := meta.get("tag_string_character"):
             message_text += f"\nCharacters: {fix_tag_string(chars)}"
         if artist := meta.get("tag_string_artist"):
             message_text += f"\nArtist: {fix_tag_string(artist)}"
+        if touhou:
+            message_text += "\n@marissachan"
 
-        try:
-            await event.respond(
+        async def post_image(url):
+            return await event.respond(
                 message_text,
                 file=url,
                 reply_to=event.message.reply_to_msg_id,
                 parse_mode=None,
             )
+        try:
+            try:
+                m = await post_image(url_orig)
+            except:
+                m = await post_image(url)
         except:
             message_text += "\n(Telegram rejected the upload)"
             await event.edit(message_text, parse_mode=None)
